@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DA-3 · Budget Tracker Demo</title>
+  <style>
+    :root { --bg: #111; --card: #1c1c1c; --text: #eee; --muted: #888; --ok: #4caf50; --warn: #ff9800; --over: #f44336; --accent: #64b5f6; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 2rem 1.25rem; }
+    .wrap { max-width: 640px; margin: 0 auto; }
+    .da3 { background: var(--accent); color: #111; font-weight: 700; font-size: 0.75rem; padding: 0.3rem 0.6rem; border-radius: 4px; display: inline-block; margin-bottom: 0.5rem; }
+    h1 { font-size: 1.25rem; margin-bottom: 0.25rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 1.5rem; }
+    .card { background: var(--card); border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    .card h2 { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.75rem; }
+    .row { margin-bottom: 0.75rem; }
+    .row:last-child { margin-bottom: 0; }
+    .label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem; }
+    .bar { height: 6px; background: #333; border-radius: 3px; }
+    .fill { height: 100%; border-radius: 3px; }
+    .fill.ok { background: var(--ok); } .fill.warn { background: var(--warn); } .fill.over { background: var(--over); }
+    .bars { display: flex; gap: 0.4rem; align-items: end; height: 60px; }
+    .col { flex: 1; text-align: center; }
+    .col div { background: var(--accent); border-radius: 2px; margin: 0 auto; width: 60%; min-height: 4px; }
+    .col span { font-size: 0.6rem; color: var(--muted); }
+    ul { list-style: none; font-size: 0.85rem; }
+    li { padding: 0.4rem 0; border-bottom: 1px solid #333; }
+    li:last-child { border: none; }
+    .tag { font-size: 0.65rem; padding: 0.1rem 0.35rem; border-radius: 3px; margin-right: 0.4rem; }
+    .tag.high { background: #5d4037; } .tag.medium { background: #4a4a20; } .tag.low { background: #1b3a1b; }
+    .foot { text-align: center; color: var(--muted); font-size: 0.7rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="da3">DA-3 PROJECT</span>
+    <h1>Budget Tracker Demo</h1>
+    <p class="sub">Usage-based billing API · EC2 demo · simulated data</p>
+
+    <div class="card">
+      <h2>Budget vs usage</h2>
+      <div id="budget"></div>
+    </div>
+
+    <div class="card">
+      <h2>Daily usage pattern</h2>
+      <div class="bars" id="pattern"></div>
+    </div>
+
+    <div class="card">
+      <h2>Spike alerts (by severity)</h2>
+      <ul id="spikes"></ul>
+    </div>
+
+    <p class="foot">DA-3 · AWS usage billing demo</p>
+  </div>
+
+  <script>
+    fetch("/api/status").then(r => r.json()).then(d => {
+      document.getElementById("budget").innerHTML = d.budget.map(b => `
+        <div class="row">
+          <div class="label"><span>${b.metric}</span><span>${b.pct}%</span></div>
+          <div class="bar"><div class="fill ${b.status}" style="width:${Math.min(b.pct,100)}%"></div></div>
+        </div>`).join("");
+
+      const max = Math.max(...d.pattern.map(p => p.calls));
+      document.getElementById("pattern").innerHTML = d.pattern.map(p => `
+        <div class="col"><div style="height:${p.calls/max*50}px"></div><span>${p.day}</span></div>`).join("");
+
+      document.getElementById("spikes").innerHTML = d.spikes.map((s,i) => `
+        <li><span class="tag ${s.severity}">${s.severity}</span>#${i+1} ${s.metric} — ${s.mult}× normal</li>`).join("");
+    });
+  </script>
+</body>
+</html>
